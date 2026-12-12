@@ -55,7 +55,7 @@ function initializeHomePage() {
 			beats: readBeats(element),
 		})
 	)
-	root.classList.add('beats-ready')
+	root.classList.add('js')
 	const byName = (name: string) => chapters.find((c) => c.name === name)
 	const cosmosChapter = byName('cosmos')
 	const earth = byName('earth')
@@ -63,7 +63,13 @@ function initializeHomePage() {
 	const moon = byName('moon')
 	const home = byName('home')
 
+	let dirty = true
+	const invalidate = () => { dirty = true }
+	window.addEventListener('resize', invalidate)
+	canvas?.addEventListener('webglcontextrestored', invalidate)
+
 	const measure = () => {
+		invalidate()
 		chapters.forEach((chapter) => {
 			chapter.start = chapter.element.getBoundingClientRect().top + window.scrollY
 			chapter.height = chapter.element.offsetHeight
@@ -122,11 +128,12 @@ function initializeHomePage() {
 		)
 	}
 
-	/** Only draw while some chapter is on screen; paper sections cover the rest. */
+	// Section links land on rounded scroll positions. A fractional sliver of
+	// the previous chapter shouldn't keep the canvas running behind paper.
 	const chapterVisible = (y: number) =>
 		chapters.some(
 			(chapter) =>
-				y + window.innerHeight > chapter.start && y < chapter.start + chapter.height
+				y + window.innerHeight - chapter.start >= 1 && chapter.start + chapter.height - y >= 1
 		)
 
 	/* ---------------------------------------------------------------------- */
@@ -144,6 +151,7 @@ function initializeHomePage() {
 	let y = window.scrollY
 	let lastY = y
 	let settling = false
+	let sceneVisible = false
 	gsap.ticker.add(() => {
 		const now = performance.now()
 		const delta = Math.min((now - last) / 1000, 0.1)
@@ -164,10 +172,17 @@ function initializeHomePage() {
 			y = window.scrollY
 			settling = false
 		}
+		if (curtainCovered() || document.hidden) return
 		const moving = y !== lastY
-		lastY = y
-		compose(y)
-		if (cosmos && chapterVisible(y) && !curtainCovered()) {
+		const changed = moving || dirty
+		if (changed) {
+			compose(y)
+			sceneVisible = chapterVisible(y)
+			lastY = y
+			dirty = false
+		}
+		// Only the animated sky changes with time. A still scene keeps its last frame.
+		if (cosmos && sceneVisible && (changed || !reducedMotion)) {
 			cosmos.render(frame, delta, moving)
 		}
 		if (firstFrameDrawn) {

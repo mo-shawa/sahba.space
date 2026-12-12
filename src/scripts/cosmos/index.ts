@@ -22,6 +22,7 @@ import fragmentShader from '../../shaders/fragment.glsl?raw'
 import starsFragmentShader from '../../shaders/stars.fragment.glsl?raw'
 import starsVertexShader from '../../shaders/stars.vertex.glsl?raw'
 import vertexShader from '../../shaders/vertex.glsl?raw'
+import { reducedMotion } from '../page/env'
 import { buildParticles, buildStars } from './geometry'
 
 /**
@@ -79,7 +80,6 @@ interface Shot {
 
 export function createCosmos(canvas: HTMLCanvasElement): Cosmos | null {
 	const isTouch = window.matchMedia('(pointer: coarse)').matches
-	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 	let renderer: WebGLRenderer
 	try {
@@ -370,8 +370,10 @@ export function createCosmos(canvas: HTMLCanvasElement): Cosmos | null {
 	)
 
 	function render(state: CosmosFrame, delta: number, moving = false) {
-		if (!reducedMotion) elapsed += delta
-		adapt(delta, moving)
+		if (!reducedMotion) {
+			elapsed += delta
+			adapt(delta, moving)
+		}
 
 		const intro = MathUtils.clamp(state.intro, 0, 1)
 		const stage = MathUtils.clamp(state.stage, 0, 4)

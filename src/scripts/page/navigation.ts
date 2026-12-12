@@ -27,7 +27,15 @@ function landing(target: HTMLElement) {
 export function landOnArrival(lenis: Lenis | null) {
 	const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
 	if (entry && entry.type !== 'navigate') return
-	const target = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null
+	if (!location.hash) return
+	let id: string
+	try {
+		id = decodeURIComponent(location.hash.slice(1))
+	} catch {
+		// A malformed escape is just an unknown anchor. Let the curtain lift.
+		return
+	}
+	const target = document.getElementById(id)
 	if (!target) return
 	const y = landing(target)
 	if (lenis) lenis.scrollTo(y, { immediate: true, force: true })
@@ -98,7 +106,6 @@ export function initializeNavigation(lenis: Lenis | null) {
 	}
 
 	if (!toggle || !menu) return
-	menu.toggleAttribute('inert', true)
 	toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'))
 	document.addEventListener('keydown', (event) => {
 		if (event.key === 'Escape' && root.classList.contains('menu-open')) {

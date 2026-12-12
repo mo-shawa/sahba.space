@@ -106,15 +106,16 @@ const structuredData = {
 			crossorigin
 		/>
 		<script is:inline>
-			document.documentElement.classList.add('js')
+			// Only the curtain runs this early. Keep the readable layout until home.ts loads.
+			document.documentElement.classList.add('with-curtain')
 			if (/[?&]skipIntro=(1|true)\b/i.test(location.search)) {
 				document.documentElement.classList.add('skip-intro')
 			}
 		</script>
 		<style is:inline>
-			html.js { background: #040506; }
+			html.with-curtain { background: #040506; }
 			.curtain { display: none; }
-			html.js .curtain {
+			html.with-curtain .curtain {
 				display: block;
 				position: fixed;
 				inset: 0;
@@ -130,8 +131,8 @@ const structuredData = {
 				inset: 0;
 				background: #040506;
 			}
-			html.js .curtain[data-state='intro'] { animation: curtain-failsafe 0.8s ease 4s forwards; }
-			html.js .curtain[data-state='open'] { visibility: hidden; pointer-events: none; }
+			html.with-curtain .curtain[data-state='intro'] { animation: curtain-failsafe 0.8s ease 4s forwards; }
+			html.with-curtain .curtain[data-state='open'] { visibility: hidden; pointer-events: none; }
 			html.skip-intro .curtain[data-state='intro'] { display: none; }
 			html.curtain-jump body > :not(.curtain):not(.curtain-shield) { visibility: hidden !important; }
 			.curtain-shield {
