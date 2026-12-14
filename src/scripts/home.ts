@@ -7,7 +7,7 @@ import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import type { CosmosFrame } from './cosmos'
-import { placeBeats, readBeats, type Beat } from './page/beats'
+import { placeBeats, readBeats, readPassages, type Beat } from './page/beats'
 import { curtainCovered, liftArrivalCurtain } from './page/curtain'
 import { reducedMotion, root } from './page/env'
 import { warmImages } from './page/images'
@@ -39,29 +39,47 @@ const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
 /** Maps `value` from [a, b] onto [0, 1], clamped. */
 const span = (value: number, a: number, b: number) => clamp((value - a) / (b - a))
 
-/** A chapter owns its image and words. Native scrolling moves them as one. */
+/** Use the same track in both modes, including when mobile browser chrome collapses. */
+function pinnedLength(chapter: HTMLElement) {
+	const stage = chapter.firstElementChild as HTMLElement
+	return Math.max(chapter.offsetHeight - stage.offsetHeight, 1)
+}
+
+/** Each sticky stage holds a single still. Scroll selects the passage, and a
+ * short opacity fade finishes even if the reader stops right on the cue. */
 function initializeStills() {
 	root.classList.add('js', 'stills')
-	const chapters = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter]'))
-	const images = chapters.map((chapter) => {
+	const chapters = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter]'), (element) => {
 		const image = new Image()
 		image.alt = ''
 		image.className = 'chapter__still'
-		if (chapter.id === 'top') image.fetchPriority = 'high'
-		image.src = `/stills/${chapter.dataset.chapter}.webp`
-		chapter.querySelector('.chapter__stage')!.prepend(image)
-		return image
+		if (element.id === 'top') image.fetchPriority = 'high'
+		image.src = `/stills/${element.dataset.chapter}.webp`
+		element.querySelector('.chapter__stage')!.prepend(image)
+		return { element, image, passages: readPassages(element), start: 0, height: 0, length: 1 }
 	})
 
-	// Only the navigation changes on scroll. The paper itself covers each
-	// outgoing scene, in either direction, even across a large scroll jump.
 	const nav = document.querySelector<HTMLElement>('.nav')!
-	const updateNav = () => {
+	let previousY = window.scrollY
+	function update(instant = false) {
+		const y = window.scrollY
 		const height = nav.offsetHeight
+		// Direct links and large jumps land on the destination immediately.
+		const fade = !instant && Math.abs(y - previousY) < window.innerHeight / 2
+		previousY = y
 		let night = false
 		let crossing = false
 		for (const chapter of chapters) {
-			const { top, bottom } = chapter.getBoundingClientRect()
+			const top = chapter.start - y
+			const bottom = top + chapter.height
+			const p = clamp(-top / chapter.length)
+			for (const { element, enter, exit } of chapter.passages) {
+				const inactive = p < enter || (exit < 1 && p >= exit)
+				if (!fade) element.classList.remove('fade')
+				if (element.inert === inactive) continue
+				if (fade) element.classList.add('fade')
+				element.inert = inactive
+			}
 			if (top >= height || bottom <= 0) continue
 			night = true
 			crossing = top > 0 || bottom < height
@@ -69,26 +87,36 @@ function initializeStills() {
 				nav.style.setProperty('--night-top', `${Math.max(0, top)}px`)
 				nav.style.setProperty('--night-bottom', `${Math.min(height, bottom)}px`)
 			}
-			break
 		}
 		root.classList.toggle('on-paper', !night)
 		nav.classList.toggle('crossing', crossing)
 	}
-	window.addEventListener('scroll', updateNav, { passive: true })
+	const place = () => {
+		for (const chapter of chapters) {
+			const rect = chapter.element.getBoundingClientRect()
+			chapter.start = rect.top + window.scrollY
+			chapter.height = rect.height
+			chapter.length = pinnedLength(chapter.element)
+		}
+		update(true)
+	}
 	const relayout = () => {
-		updateNav()
+		place()
 		ScrollTrigger.refresh()
 	}
+	place()
+	window.addEventListener('scroll', () => update(), { passive: true })
 	onRelayout(relayout)
 	new ResizeObserver(relayout).observe(document.body)
 
-	// Image boxes are sized in CSS. A failed download can never hide the text.
-	const ready = Promise.allSettled([document.fonts.ready, ...images.map((image) => image.decode())])
+	const ready = Promise.allSettled([document.fonts.ready, ...chapters.map(({ image }) => image.decode())])
 	liftArrivalCurtain(ready, null, () => {
 		landOnArrival(null)
-		updateNav()
+		place()
 	})
-	return null
+	// A link can both expand a list and jump to a chapter before the next
+	// scroll event. Place the destination synchronously, before it can paint.
+	initializeNavigation(null, place)
 }
 
 async function initializeAnimation() {
@@ -128,10 +156,7 @@ async function initializeAnimation() {
 		chapters.forEach((chapter) => {
 			chapter.start = chapter.element.getBoundingClientRect().top + window.scrollY
 			chapter.height = chapter.element.offsetHeight
-			// The pinned distance is the track minus the sticky stage (100svh), not
-			// minus innerHeight, which grows when a phone's toolbar collapses.
-			const stage = chapter.element.firstElementChild as HTMLElement | null
-			chapter.length = Math.max(chapter.height - (stage?.offsetHeight ?? window.innerHeight), 1)
+			chapter.length = pinnedLength(chapter.element)
 		})
 	}
 	measure()
@@ -258,12 +283,12 @@ async function initializeAnimation() {
 		ScrollTrigger.refresh()
 	})
 	initializePreview()
-	return lenis
+	initializeNavigation(lenis, settleInView)
 }
 
-const lenis = reducedMotion ? initializeStills() : await initializeAnimation()
+if (reducedMotion) initializeStills()
+else await initializeAnimation()
 warmImages()
-initializeNavigation(lenis)
 initializeShowMore()
 initializeFilters()
 initializePublicationHover()
