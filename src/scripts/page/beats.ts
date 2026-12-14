@@ -34,9 +34,16 @@ const power3In = (t: number) => t ** 4
 const power2Out = (t: number) => 1 - (1 - t) ** 3
 const power2In = (t: number) => t ** 3
 
-export function readBeats(chapter: HTMLElement): Beat[] {
+/** The same authored intervals drive word motion and whole-passage fades. */
+export function readPassages(chapter: HTMLElement) {
 	return Array.from(chapter.querySelectorAll<HTMLElement>('[data-beat]'), (element) => {
 		const [enter, exit] = (element.dataset.beat ?? '0,1').split(',').map(Number)
+		return { element, enter, exit }
+	})
+}
+
+export function readBeats(chapter: HTMLElement): Beat[] {
+	return readPassages(chapter).map(({ element, enter, exit }) => {
 		const words = Array.from(element.querySelectorAll<HTMLElement>('.w > span'))
 		const fades = Array.from(element.querySelectorAll<HTMLElement>('[data-fade]'))
 		const exitStagger = words.length > 1 ? Math.min(BEAT.exitStagger, BEAT.exitSpread / (words.length - 1)) : 0

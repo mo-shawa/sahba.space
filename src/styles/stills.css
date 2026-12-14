@@ -1,0 +1,276 @@
+/* The normal sticky stage and chapter lengths also drive reduced motion.
+   Only the text changes while each illustration is pinned. */
+html.stills {
+	.cosmos,
+	.preview {
+		display: none;
+	}
+
+	.chapter {
+		background: #030409;
+	}
+
+	.chapter__stage {
+		isolation: isolate;
+		grid-template-rows: minmax(0, 1fr);
+	}
+
+	.chapter .w,
+	.chapter .w > span {
+		display: inline;
+	}
+
+	/* Inactive passages keep their layout space but take no clicks or focus.
+	   Let the outgoing copy clear before the next one appears. Only opacity
+	   opts back into transitions under the global reduced-motion rule. */
+	[data-beat] {
+		transition-property: none;
+	}
+
+	[data-beat][inert] {
+		opacity: 0;
+	}
+
+	[data-beat].fade {
+		transition: opacity 150ms ease-out 100ms !important;
+	}
+
+	[data-beat].fade[inert] {
+		transition: opacity 100ms ease-in !important;
+	}
+
+	.chapter__still {
+		position: absolute;
+		grid-area: auto;
+		inset: 0;
+		margin: auto;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		z-index: -1;
+		pointer-events: none;
+	}
+
+	/* Keep the masthead legible when a long page scrolls underneath it. */
+	&:not(.on-paper) .nav::before {
+		background: #030409;
+		opacity: 1;
+	}
+
+	/* Continue the exact paper edge through the opaque header, including
+	   when it bisects a letter. Never uncover the lines scrolling beneath. */
+	&:not(.menu-open) .nav.crossing::before {
+		background: linear-gradient(
+			var(--paper) 0 var(--night-top),
+			#030409 var(--night-top) var(--night-bottom),
+			var(--paper) var(--night-bottom)
+		);
+	}
+
+	&:not(.menu-open) .nav.crossing > * {
+		color: white;
+		mix-blend-mode: difference;
+	}
+
+	/* Keep every jump reachable, including on landscape phones. */
+	.menu__link {
+		display: block;
+		font-size: clamp(1.5rem, min(12vw, (100svh - 10rem) / 6), 4.5rem);
+	}
+
+	#top .chapter__still {
+		object-position: 72% 50%;
+		mask-image: linear-gradient(transparent 3rem, black 25%);
+	}
+
+	.hero__name {
+		padding-bottom: 0.16em;
+	}
+
+	/* Earth and Moon stay clear of the longest passage on the left. */
+	:is([data-chapter='earth'], [data-chapter='moon'], #contact) .chapter__still {
+		right: -49%;
+		width: min(64vw, 111svh);
+		max-width: none;
+		height: auto;
+		aspect-ratio: 1;
+		mask-image: radial-gradient(closest-side, black 75%, transparent);
+	}
+
+	.intro .title {
+		font-size: clamp(3rem, 7vw, 9rem);
+	}
+
+	#contact .chapter__still {
+		right: -60%;
+		width: min(40vw, 75svh);
+	}
+
+	/* Keep a strip of sky behind the copy above the sandstone horizon. */
+	[data-chapter='ground'] .chapter__still {
+		top: auto;
+		height: 62%;
+		object-position: 50% 60%;
+		mask-image: linear-gradient(transparent, black 54%);
+	}
+
+	.beat {
+		padding-top: min(4svh, 3rem);
+		gap: clamp(1rem, 2.5svh, 1.5rem);
+	}
+
+	.beat .title {
+		font-size: min(8vw, 13svh, 9rem);
+	}
+
+	.beat .large,
+	.vision {
+		font-size: min(var(--t-large), 4.5svh);
+	}
+
+	/* On phones, size the illustration against the tallest passage. The
+	   grid measures even the inactive passages, so the art never shifts. */
+	@media (max-width: 800px) and (orientation: portrait) {
+		.chapter__stage {
+			padding-top: 4.75rem;
+		}
+
+		#top .chapter__still {
+			object-position: 85% 50%;
+			mask-image: linear-gradient(transparent 3rem, black 30% 60%, transparent);
+			height: 74%;
+			bottom: auto;
+		}
+
+		.lead {
+			align-self: end;
+			padding-top: 0;
+		}
+
+		:is([data-chapter='earth'], [data-chapter='moon'], #contact) .chapter__stage {
+			grid-template-rows: minmax(0, 1fr) auto;
+		}
+
+		:is([data-chapter='earth'], [data-chapter='moon'], #contact) .chapter__still {
+			grid-area: 1 / 1 / 2 / -1;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			margin: auto;
+			object-fit: contain;
+			scale: 1.35;
+		}
+
+		:is(.intro, .now, .highlights, .closing, .vision, .contact, .footer)[data-beat] {
+			grid-row: 2;
+		}
+
+		.contact {
+			padding-bottom: 3rem;
+		}
+
+		.chapter .title {
+			font-size: min(13vw, 9svh);
+		}
+
+		.intro, .now, .highlights, .closing, .contact {
+			gap: clamp(0.75rem, 2.3svh, 1.5rem);
+		}
+
+		.chapter .medium {
+			font-size: clamp(1rem, 2.3svh, 1.25rem);
+		}
+
+		.chapter .large {
+			font-size: clamp(1.25rem, 3.1svh, 2.25rem);
+		}
+
+		[data-chapter='ground'] .chapter__still {
+			height: 50%;
+		}
+	}
+
+	@media (max-width: 800px) and (orientation: landscape) {
+		.chapter__stage > :is(.intro, .now, .highlights, .closing, .vision, .lead) {
+			grid-column: 1 / span 6;
+			align-self: center;
+			padding-top: 0;
+		}
+
+		.contact__email {
+			font-size: 5.8vw;
+		}
+
+		.hero__name {
+			font-size: 13vw;
+		}
+	}
+
+	@media (min-width: 520px) and (max-height: 520px) {
+		.menu__links {
+			width: 100%;
+			grid-template-columns: 1fr 1fr;
+			gap: 0.6rem var(--gap);
+		}
+
+		.menu__link {
+			font-size: min(6.5vw, 14svh);
+		}
+	}
+
+	@media (max-height: 520px) {
+		.chapter__stage {
+			padding-block: 4.25rem 1rem;
+		}
+
+		.hero__name {
+			font-size: min(13vw, 23svh);
+		}
+
+		.chapter__stage > :is(.intro, .now, .highlights, .closing, .vision) {
+			grid-column: 1 / span 8;
+			align-self: center;
+		}
+
+		:is([data-chapter='earth'], [data-chapter='moon'], #contact) .chapter__still {
+			right: -66%;
+			width: min(45vw, 80svh);
+		}
+
+		.intro, .now, .now__papers, .highlights, .closing, .beat, .contact {
+			gap: 0.55rem;
+		}
+
+		.chapter .title {
+			font-size: min(6vw, 10svh);
+			max-width: none;
+		}
+
+		.chapter .large {
+			font-size: clamp(1rem, 4.6svh, 1.5rem);
+			max-width: 30em;
+		}
+
+		.chapter .medium {
+			font-size: 0.9375rem;
+			max-width: none;
+		}
+
+		.intro__statement, .now__papers {
+			max-width: none;
+		}
+
+		.beat {
+			padding-top: 0;
+			grid-column: 1 / span 11;
+		}
+
+		[data-chapter='ground'] .chapter__still {
+			height: 46%;
+		}
+
+		.contact__email {
+			font-size: 5vw;
+		}
+	}
+}

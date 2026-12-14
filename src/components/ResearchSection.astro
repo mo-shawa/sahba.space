@@ -127,6 +127,10 @@ const collapsed = earlier >= 4
 		gap: 0.5rem;
 	}
 
+	:global(html:not(.js)) .filters {
+		display: none;
+	}
+
 	.filter {
 		padding: 0.45rem 0.8rem 0.5rem;
 		background: var(--paper-raised);

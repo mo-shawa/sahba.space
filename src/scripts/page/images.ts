@@ -11,15 +11,17 @@ export function warmImages() {
 	const start = () =>
 		idle(async () => {
 			const images = Array.from(document.images).filter((image) => image.loading === 'lazy')
-			const previews = Array.from(
-				document.querySelectorAll<HTMLElement>('[data-preview]'),
-				(link) => link.dataset.preview!
-			)
 			for (const image of images) {
 				image.fetchPriority = 'low'
 				image.loading = 'eager'
 				await image.decode().catch(() => {})
 			}
+			// Touch and narrow layouts show thumbnails instead of hover previews.
+			if (!document.querySelector('[data-preview-frame]')?.getClientRects().length) return
+			const previews = Array.from(
+				document.querySelectorAll<HTMLElement>('[data-preview]'),
+				(link) => link.dataset.preview!
+			)
 			for (const source of previews) {
 				const image = new Image()
 				image.fetchPriority = 'low'

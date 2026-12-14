@@ -82,7 +82,7 @@ export async function liftArrivalCurtain(ready: Promise<unknown>, lenis: Lenis |
 	curtain.style.animation = 'none'
 	curtain.style.opacity = opacity
 	const fade = reducedMotion ? 250 : 1100
-	if (star) {
+	if (star && !reducedMotion) {
 		const { opacity: starOpacity, transform } = getComputedStyle(star)
 		star.style.animation = 'none'
 		move(star, [{ opacity: starOpacity, transform }, { opacity: 0, transform: 'scale(2.4)' }], {
@@ -146,6 +146,12 @@ function mirror(source: HTMLElement, left: number, top: number, width: number) {
 
 export async function travel({ y, match, lenis, beforeJump, afterJump }: Journey) {
 	if (!curtain || !sheet || !stage || busy) return
+	if (reducedMotion) {
+		beforeJump?.()
+		window.scrollTo(0, y)
+		afterJump?.()
+		return
+	}
 	busy = true
 	lenis?.stop()
 
@@ -155,28 +161,23 @@ export async function travel({ y, match, lenis, beforeJump, afterJump }: Journey
 	const edge = Math.round(Math.min(Math.max(height * 0.12, 64), 140))
 	const distance = height + edge * 2
 
-	if (reducedMotion) {
-		curtain.dataset.state = 'travel'
-		await move(curtain, [{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' }).finished
-	} else {
-		const soft = `linear-gradient(to bottom, transparent 0, #000 ${edge}px, #000 calc(100% - ${edge}px), transparent 100%)`
-		Object.assign(sheet.style, {
-			inset: 'auto',
-			left: '0',
-			right: '0',
-			top: `${-edge}px`,
-			height: `${distance}px`,
-			maskImage: soft,
-			webkitMaskImage: soft,
-		})
-		stage.style.top = `${edge}px`
-		curtain.dataset.state = 'travel'
+	const soft = `linear-gradient(to bottom, transparent 0, #000 ${edge}px, #000 calc(100% - ${edge}px), transparent 100%)`
+	Object.assign(sheet.style, {
+		inset: 'auto',
+		left: '0',
+		right: '0',
+		top: `${-edge}px`,
+		height: `${distance}px`,
+		maskImage: soft,
+		webkitMaskImage: soft,
+	})
+	stage.style.top = `${edge}px`
+	curtain.dataset.state = 'travel'
 
-		const sweep = { duration: 520, easing: EASE_SWEEP }
-		const cover = move(sheet, [{ transform: `translate3d(0, ${distance}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }], sweep)
-		move(stage, [{ transform: `translate3d(0, ${-distance}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }], sweep)
-		await cover.finished
-	}
+	const sweep = { duration: 520, easing: EASE_SWEEP }
+	const cover = move(sheet, [{ transform: `translate3d(0, ${distance}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }], sweep)
+	move(stage, [{ transform: `translate3d(0, ${-distance}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }], sweep)
+	await cover.finished
 	// While the page is hidden, rest the particle scene.
 	covered = true
 
@@ -202,7 +203,7 @@ export async function travel({ y, match, lenis, beforeJump, afterJump }: Journey
 
 	// The heading rises from its masks on the night, word by word, measured from
 	// the real one now that it's in place, so the two line up exactly.
-	const box = match && !reducedMotion ? match.getBoundingClientRect() : null
+	const box = match?.getBoundingClientRect()
 	if (match && box && box.top >= 0 && box.bottom <= window.innerHeight) {
 		const copy = mirror(match, box.left, box.top, box.width)
 		const rise = [
@@ -232,15 +233,11 @@ export async function travel({ y, match, lenis, beforeJump, afterJump }: Journey
 	covered = false
 	await nextFrames(2)
 
-	if (reducedMotion) {
-		await move(curtain, [{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: 'ease-in' }).finished
-	} else {
-		// Off the top; the copy holds still and fades into the page through the soft edge.
-		const sweep = { duration: 720, easing: EASE_SWEEP }
-		const reveal = move(sheet, [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(0, ${-distance}px, 0)` }], sweep)
-		move(stage, [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(0, ${distance}px, 0)` }], sweep)
-		await reveal.finished
-	}
+	// Off the top; the copy holds still and fades into the page through the soft edge.
+	const uncover = { duration: 720, easing: EASE_SWEEP }
+	const reveal = move(sheet, [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(0, ${-distance}px, 0)` }], uncover)
+	move(stage, [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(0, ${distance}px, 0)` }], uncover)
+	await reveal.finished
 	open()
 	lenis?.start()
 }

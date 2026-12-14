@@ -3,7 +3,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { travel, travelling } from './curtain'
 import { root } from './env'
 import { openList } from './lists'
-import { settleInView } from './reveal'
 
 /** Where a link to `target` lands: a chapter's chosen moment, or the element's top (less its scroll margin). */
 function landing(target: HTMLElement) {
@@ -27,7 +26,15 @@ function landing(target: HTMLElement) {
 export function landOnArrival(lenis: Lenis | null) {
 	const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
 	if (entry && entry.type !== 'navigate') return
-	const target = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null
+	if (!location.hash) return
+	let id: string
+	try {
+		id = decodeURIComponent(location.hash.slice(1))
+	} catch {
+		// A malformed escape is just an unknown anchor. Let the curtain lift.
+		return
+	}
+	const target = document.getElementById(id)
 	if (!target) return
 	const y = landing(target)
 	if (lenis) lenis.scrollTo(y, { immediate: true, force: true })
@@ -35,7 +42,7 @@ export function landOnArrival(lenis: Lenis | null) {
 }
 
 /** In-page links travel under the curtain (no smooth scroll); the nav marks the section in view; the phone menu. */
-export function initializeNavigation(lenis: Lenis | null) {
+export function initializeNavigation(lenis: Lenis | null, settle: () => void) {
 	const go = (hash: string) => {
 		const target = document.querySelector<HTMLElement>(hash)
 		if (!target || travelling()) return
@@ -49,7 +56,7 @@ export function initializeNavigation(lenis: Lenis | null) {
 			lenis,
 			beforeJump: () => setMenu(false),
 			afterJump: () => {
-				settleInView()
+				settle()
 				history.replaceState(null, '', hash === '#top' ? location.pathname : hash)
 			},
 		}).then(() => {
@@ -98,7 +105,6 @@ export function initializeNavigation(lenis: Lenis | null) {
 	}
 
 	if (!toggle || !menu) return
-	menu.toggleAttribute('inert', true)
 	toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'))
 	document.addEventListener('keydown', (event) => {
 		if (event.key === 'Escape' && root.classList.contains('menu-open')) {

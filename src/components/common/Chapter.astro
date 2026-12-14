@@ -67,11 +67,6 @@ const { name, length, id, labelledby, arrive } = Astro.props
 		text-underline-offset: 0.2em;
 	}
 
-	/* Later beats stay hidden until their choreography is set up. */
-	:global(html.js:not(.beats-ready)) .chapter :global([data-beat]:not([data-beat^='0,'])) {
-		visibility: hidden;
-	}
-
 	/* Without JS there's no choreography: lay the beats out as plain text. */
 	:global(html:not(.js)) .chapter {
 		height: auto;
