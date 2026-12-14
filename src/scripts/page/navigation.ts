@@ -1,12 +1,17 @@
 import type Lenis from 'lenis'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { travel, travelling } from './curtain'
-import { root } from './env'
+import { reducedMotion, root } from './env'
 import { openList } from './lists'
 import { settleInView } from './reveal'
 
 /** Where a link to `target` lands: a chapter's chosen moment, or the element's top (less its scroll margin). */
 function landing(target: HTMLElement) {
+	// The unpinned contact chapter opens with the vision statement. On a
+	// short screen take the reader straight to the address.
+	if (reducedMotion && target.id === 'contact') {
+		target = target.querySelector<HTMLElement>('.contact') ?? target
+	}
 	const top = target.getBoundingClientRect().top + window.scrollY
 	const arrive = Number(target.dataset.arrive ?? NaN)
 	let y = top - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0)
@@ -57,7 +62,7 @@ export function initializeNavigation(lenis: Lenis | null) {
 			lenis,
 			beforeJump: () => setMenu(false),
 			afterJump: () => {
-				settleInView()
+				if (!reducedMotion) settleInView()
 				history.replaceState(null, '', hash === '#top' ? location.pathname : hash)
 			},
 		}).then(() => {

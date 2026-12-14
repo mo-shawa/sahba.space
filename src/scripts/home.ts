@@ -1,12 +1,12 @@
 /*
- * The home page. Everything visual is a function of one number, the scroll
+ * In motion, everything visual is a function of one number, the scroll
  * position: each frame, the chapters' text and the particle scene are set
  * from it, in a single loop that also drives the smooth scrolling.
  */
 import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { createCosmos, type CosmosFrame } from './cosmos'
+import type { CosmosFrame } from './cosmos'
 import { placeBeats, readBeats, type Beat } from './page/beats'
 import { curtainCovered, liftArrivalCurtain } from './page/curtain'
 import { reducedMotion, root } from './page/env'
@@ -39,9 +39,64 @@ const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
 /** Maps `value` from [a, b] onto [0, 1], clamped. */
 const span = (value: number, a: number, b: number) => clamp((value - a) / (b - a))
 
-function initializeHomePage() {
+/** A chapter owns its image and words. Native scrolling moves them as one. */
+function initializeStills() {
+	root.classList.add('js', 'stills')
+	const chapters = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter]'))
+	const images = chapters.map((chapter) => {
+		const image = new Image()
+		image.alt = ''
+		image.className = 'chapter__still'
+		if (chapter.id === 'top') image.fetchPriority = 'high'
+		image.src = `/stills/${chapter.dataset.chapter}.webp`
+		chapter.querySelector('.chapter__stage')!.prepend(image)
+		return image
+	})
+
+	// Only the navigation changes on scroll. The paper itself covers each
+	// outgoing scene, in either direction, even across a large scroll jump.
+	const nav = document.querySelector<HTMLElement>('.nav')!
+	const updateNav = () => {
+		const height = nav.offsetHeight
+		let night = false
+		let crossing = false
+		for (const chapter of chapters) {
+			const { top, bottom } = chapter.getBoundingClientRect()
+			if (top >= height || bottom <= 0) continue
+			night = true
+			crossing = top > 0 || bottom < height
+			if (crossing) {
+				nav.style.setProperty('--night-top', `${Math.max(0, top)}px`)
+				nav.style.setProperty('--night-bottom', `${Math.min(height, bottom)}px`)
+			}
+			break
+		}
+		root.classList.toggle('on-paper', !night)
+		nav.classList.toggle('crossing', crossing)
+	}
+	window.addEventListener('scroll', updateNav, { passive: true })
+	const relayout = () => {
+		updateNav()
+		ScrollTrigger.refresh()
+	}
+	onRelayout(relayout)
+	new ResizeObserver(relayout).observe(document.body)
+
+	// Image boxes are sized in CSS. A failed download can never hide the text.
+	const ready = Promise.allSettled([document.fonts.ready, ...images.map((image) => image.decode())])
+	liftArrivalCurtain(ready, null, () => {
+		landOnArrival(null)
+		updateNav()
+	})
+	return null
+}
+
+async function initializeAnimation() {
+	// Keep Three.js and the particle data out of the still edition entirely.
+	// If the renderer chunk fails, retain the normal text-only fallback.
+	const renderer = await import('./cosmos').catch(() => null)
 	const canvas = document.querySelector<HTMLCanvasElement>('canvas.cosmos')
-	const cosmos = canvas ? createCosmos(canvas) : null
+	const cosmos = canvas && renderer ? renderer.createCosmos(canvas) : null
 	if (!cosmos) root.classList.add('no-webgl')
 
 	const chapters: Chapter[] = Array.from(
@@ -106,7 +161,7 @@ function initializeHomePage() {
 			!!chapter && y >= chapter.start - window.innerHeight
 
 		// The galaxy finishes winding just before About slides over it.
-		frame.intro = reducedMotion ? 1 : span(progress(cosmosChapter, y), 0.1, 0.9)
+		frame.intro = span(progress(cosmosChapter, y), 0.1, 0.9)
 		if (arriving(home)) frame.stage = 3 + span(pHome, 0, 0.6)
 		else if (arriving(moon)) frame.stage = 2 + span(pMoon, 0, 0.45)
 		else if (arriving(ground)) frame.stage = 1 + span(pGround, 0, 0.45)
@@ -115,8 +170,6 @@ function initializeHomePage() {
 		frame.earthTurn = arriving(ground) ? 1 : span(pEarth, 0.25, 0.9)
 		frame.groundTravel = span(pGround, 0.35, 1)
 		frame.moonTurn = span(pMoon, 0.2, 1)
-
-		if (reducedMotion) frame.stage = Math.round(frame.stage)
 
 		chapters.forEach((chapter) => placeBeats(chapter.beats, progress(chapter, y)))
 
@@ -140,8 +193,8 @@ function initializeHomePage() {
 	/* One loop: smooth scroll → scroll-driven animation → WebGL               */
 	/* ---------------------------------------------------------------------- */
 
-	const lenis = reducedMotion ? null : new Lenis({ lerp: 0.1, smoothWheel: true })
-	lenis?.on('scroll', ScrollTrigger.update)
+	const lenis = new Lenis({ lerp: 0.1, smoothWheel: true })
+	lenis.on('scroll', ScrollTrigger.update)
 
 	// The arrival curtain waits for the first frame to be drawn.
 	let firstFrameDrawn: (() => void) | null = null
@@ -157,12 +210,12 @@ function initializeHomePage() {
 		const delta = Math.min((now - last) / 1000, 0.1)
 		last = now
 
-		lenis?.raf(now)
+		lenis.raf(now)
 		// Lenis glides in fractions of a pixel, but the browser rounds its scroll
 		// position to device pixels, which would turn the end of every glide into
 		// steps. Follow Lenis instead, and finish its last fraction of a pixel
 		// (which it snaps) at the same rate rather than in one jump.
-		if (lenis?.isScrolling === 'smooth') {
+		if (lenis.isScrolling === 'smooth') {
 			y = lenis.animatedScroll
 			settling = true
 		} else if (settling && Math.abs(window.scrollY - y) < 1) {
@@ -181,8 +234,7 @@ function initializeHomePage() {
 			lastY = y
 			dirty = false
 		}
-		// Only the animated sky changes with time. A still scene keeps its last frame.
-		if (cosmos && sceneVisible && (changed || !reducedMotion)) {
+		if (cosmos && sceneVisible) {
 			cosmos.render(frame, delta, moving)
 		}
 		if (firstFrameDrawn) {
@@ -201,18 +253,18 @@ function initializeHomePage() {
 		if (window.scrollY > window.innerHeight * 0.5) settleInView()
 		else introduceName()
 	})
-	warmImages()
-	initializeNavigation(lenis)
-	initializeShowMore()
-	initializeFilters()
-	initializePublicationHover()
-	initializeDisclosures()
-	initializePreview()
-
 	document.fonts?.ready.then(() => {
 		measure()
 		ScrollTrigger.refresh()
 	})
+	initializePreview()
+	return lenis
 }
 
-initializeHomePage()
+const lenis = reducedMotion ? initializeStills() : await initializeAnimation()
+warmImages()
+initializeNavigation(lenis)
+initializeShowMore()
+initializeFilters()
+initializePublicationHover()
+initializeDisclosures()

@@ -1,0 +1,275 @@
+/* Reduced motion is a continuous page. Every scene belongs to one section,
+   so paper covers the art and the type along the very same edge. */
+html.stills {
+	.cosmos,
+	.preview {
+		display: none;
+	}
+
+	.chapter {
+		height: auto;
+		background: #030409;
+	}
+
+	.chapter__stage {
+		position: relative;
+		isolation: isolate;
+		height: auto;
+		grid-template-rows: none;
+		row-gap: clamp(3rem, 5vw, 6rem);
+		padding-block: clamp(6rem, 8vw, 10rem);
+	}
+
+	.chapter__stage > [data-beat] {
+		grid-row: auto;
+	}
+
+	.chapter .w,
+	.chapter .w > span {
+		display: inline;
+	}
+
+	.chapter__still {
+		grid-column: 7 / -1;
+		grid-row: 1;
+		align-self: center;
+		justify-self: center;
+		width: 130%;
+		margin-block: -16%;
+		max-width: none;
+		aspect-ratio: 1;
+		object-fit: cover;
+		z-index: -1;
+		mask-image: radial-gradient(closest-side, black 75%, transparent);
+	}
+
+	/* Keep the masthead legible when a long page scrolls underneath it. */
+	&:not(.on-paper) .nav::before {
+		background: #030409;
+		opacity: 1;
+	}
+
+	/* Continue the exact paper edge through the opaque header, including
+	   when it bisects a letter. Never uncover the lines scrolling beneath. */
+	&:not(.menu-open) .nav.crossing::before {
+		background: linear-gradient(
+			var(--paper) 0 var(--night-top),
+			#030409 var(--night-top) var(--night-bottom),
+			var(--paper) var(--night-bottom)
+		);
+	}
+
+	&:not(.menu-open) .nav.crossing > * {
+		color: white;
+		mix-blend-mode: difference;
+	}
+
+	/* Keep every jump reachable, including on landscape phones. */
+	.menu__link {
+		display: block;
+		font-size: clamp(1.5rem, min(12vw, (100svh - 10rem) / 6), 4.5rem);
+	}
+
+	/* Galaxy. Hold the name low in the frame, clear of the bright core. */
+	#top .chapter__stage {
+		min-height: 100svh;
+		grid-template-rows: 1fr auto;
+		row-gap: 2rem;
+		padding-block: 5.5rem var(--margin);
+	}
+
+	#top .chapter__still {
+		position: absolute;
+		inset: 0;
+		grid-area: auto;
+		margin: 0;
+		width: 100%;
+		height: 100%;
+		object-position: 72% 50%;
+		mask-image: linear-gradient(transparent 3rem, black 25%);
+	}
+
+	.hero {
+		min-height: 31vw;
+	}
+
+	.hero__role {
+		display: none;
+	}
+
+	.lead {
+		padding-top: 0;
+		max-width: 27em;
+		font-size: var(--t-medium);
+	}
+
+	/* Earth and Moon. The first row shares a horizon with the portrait.
+	   Supporting text has its own columns below. */
+	.chapter .intro {
+		grid-row: 1;
+	}
+
+	.intro .title {
+		font-size: clamp(3rem, 7vw, 9rem);
+	}
+
+	.now {
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
+	}
+
+	.now > p {
+		grid-column: 1 / span 6;
+	}
+
+	.now__papers {
+		grid-column: 8 / -1;
+		grid-row: 1 / span 2;
+		align-content: start;
+	}
+
+	.highlights,
+	.closing {
+		align-self: start;
+	}
+
+	.closing {
+		grid-column: 8 / -1;
+	}
+
+	/* Sandstone. A continuous, full-width horizon separates the two
+	   institutes from their introduction. */
+	[data-chapter='ground'] .chapter__still {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		width: calc(100% + 2 * var(--margin));
+		aspect-ratio: 3.5;
+		margin-block: 0;
+		object-position: 50% 60%;
+		mask-image: linear-gradient(transparent, black 21% 65%, transparent);
+	}
+
+	.beat {
+		padding-top: 0;
+		grid-column: 1 / -1;
+	}
+
+	.beat + .beat {
+		grid-column: span 6;
+	}
+
+	.beat__founded {
+		font-size: clamp(1.3rem, 2vw, 2rem);
+	}
+
+	/* The last image is a distant Earth with its Moon, above the address. */
+	#contact .chapter__stage {
+		min-height: 100svh;
+		align-content: space-between;
+		padding-bottom: var(--margin);
+	}
+
+	#contact .chapter__still {
+		grid-column: 8 / -1;
+		width: 100%;
+		margin-block: -12%;
+		aspect-ratio: 1;
+	}
+
+	.contact {
+		grid-column: 1 / -1;
+		scroll-margin-top: 5rem;
+	}
+
+	@media (max-width: 800px) {
+		.chapter__stage {
+			padding-block: 5rem;
+			row-gap: 2.25rem;
+		}
+
+		.chapter__stage > [data-beat],
+		.beat + .beat {
+			grid-column: 1 / -1;
+		}
+
+		#top .chapter__still {
+			align-self: start;
+			object-position: 85% 50%;
+			mask-image: linear-gradient(transparent 3rem, black 30% 60%, transparent);
+			height: calc(100% - clamp(10rem, 44vw, 15rem));
+		}
+
+		.hero {
+			min-height: min(94vw, 28rem);
+		}
+
+		.chapter__still {
+			grid-column: 1 / -1;
+			width: min(122%, 34rem);
+			margin-block: max(-16%, -4.5rem);
+		}
+
+		.chapter .intro {
+			grid-row: 2;
+		}
+
+		.chapter .title {
+			font-size: clamp(2.5rem, 13vw, 6.5rem);
+		}
+
+		.now {
+			display: flex;
+			flex-direction: column;
+		}
+
+		[data-chapter='ground'] .chapter__still {
+			aspect-ratio: 1.7;
+		}
+
+		#contact .chapter__still {
+			grid-column: 1 / -1;
+			aspect-ratio: 2.4;
+			margin-block: 0;
+			object-position: center;
+			mask-image: linear-gradient(transparent, black 25% 75%, transparent);
+		}
+	}
+
+	@media (min-width: 520px) and (max-height: 520px) {
+		.menu__links {
+			width: 100%;
+			grid-template-columns: 1fr 1fr;
+			gap: 0.6rem var(--gap);
+		}
+
+		.menu__link {
+			font-size: min(6.5vw, 14svh);
+		}
+	}
+
+	@media (orientation: landscape) and (max-height: 520px) {
+		#top .chapter__stage {
+			padding-block: 4rem 1.25rem;
+			row-gap: 1rem;
+		}
+
+		#top .chapter__still {
+			height: 100%;
+			object-position: 72% 50%;
+			mask-image: linear-gradient(transparent 3rem, black 32% 66%, transparent);
+		}
+
+		.hero {
+			min-height: 0;
+		}
+
+		.hero__name {
+			font-size: min(13vw, 23svh);
+		}
+
+		.lead {
+			grid-column: 1 / -1;
+			font-size: 1rem;
+		}
+	}
+}
